@@ -1,0 +1,50 @@
+# Configuración del proyecto analítico del Caso E (manufactura).
+#
+# Nota: este paquete solo lee de `curated_manufactura` (Postgres). La
+# ingesta de lecturas de sensores a MinIO ocurre aguas arriba, en
+# infra-curso-mlops/infra/etl-raw-a-curated/manufactura.py -- no es responsabilidad de
+# este proyecto (ver README.md).
+
+warehouse:
+  host_env: WAREHOUSE_HOST
+  port_env: WAREHOUSE_PORT
+  db_env: WAREHOUSE_DB_NAME
+  password_env: DATA_SCIENTIST_MANUFACTURA_PASSWORD
+  usuario: data_scientist_manufactura
+  host_default: localhost
+  port_default: "5433"
+  db_default: dw_curso_mlops
+  esquema: curated_manufactura
+  tabla_lecturas: lecturas_features
+  tabla_eventos: eventos_falla
+
+features:
+  columna_objetivo: horas_para_siguiente_falla
+  # Ventana hacia atrás desde cada evento de falla que se marca como
+  # "degradación" (Sprint 1, Exhibit 1) -- ajusta este valor si tu propio
+  # análisis de las señales (Exhibit 3) sugiere una ventana distinta.
+  horas_ventana_degradacion: 72
+  # TODO (estudiante): lista las señales de sensor de entrada del modelo
+  # de RUL (ver Sprint 1/2 de caso.md, Exhibit 3) -- deben ser columnas
+  # reales de curated_manufactura.lecturas_features, excluyendo
+  # identificadores, metadata y la variable de fuga.
+  senales: []
+
+modelos:
+  estrategia_c_rul:
+    tipo: gradient_boosting_regressor
+    parametros: {random_state: 42}
+  nombre_registro_mlflow: mantenimiento-predictivo-rul
+  experimento_mlflow: mantenimiento-predictivo-proyecto-analitico
+  tracking_uri_default: "sqlite:///mlflow.db"
+
+validacion:
+  # Multiplicador de desviación estándar para el umbral adaptativo de
+  # vibración por tipo_maquina (Estrategia A, Sprint 1 baseline).
+  umbral_adaptativo_desviaciones: 2
+  # Líneas del piloto comparativo (Sprint 2, Exhibit 2): ¿el desempeño
+  # del modelo es comparable entre linea_1 y linea_3?
+  lineas_piloto: [linea_1, linea_3]
+
+monitoreo:
+  drift_share_umbral: 0.3
